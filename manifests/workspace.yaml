@@ -1,0 +1,33 @@
+apiVersion: ax.io/v1alpha1
+kind: Workspace
+metadata:
+  name: swarm-workspace
+  atespace: default
+spec:
+  profile:
+    # Digest-pinned ax-runner image (from AX v0.4.0-rc.2).
+    # Tasks that bind this Workspace and omit spec.profile inherit this profile
+    # and start warm from its pre-warmed snapshot.
+    image: "ghcr.io/google/ax/ax-runner@sha256:0937ebe5ad2d8db6bb25e88ded44d2d65de1b1bd8f0a9a97c6bb3787407d9947"
+    resources:
+      limits:
+        cpu: "1"
+        memory: "1Gi"
+  setup:
+    # Self-contained files so pre-warming works offline on `ax local` without
+    # requiring external git credentials or a setup Gateway.
+    # For a real repository, add `git:` and `gateway: {name: swarm-egress}`.
+    files:
+      - path: "AGENTS.md"
+        content: |
+          # Swarm Workspace Instructions
+          - Explore one hypothesis per sandbox without mutating shared upstream state.
+          - Leave reproducible artifacts in /workspace for human review after suspend.
+      - path: "verify.sh"
+        content: |
+          #!/bin/sh
+          set -eu
+          echo "Verifying candidate ${SWARM_WINNER_TASK:-unknown} (${SWARM_WINNER_HYPOTHESIS:-unknown})"
+          ls -la "${AX_WORKSPACE:-/workspace}"
+    commands:
+      - "chmod +x verify.sh"
